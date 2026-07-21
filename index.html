@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TaskFlow</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<style>
+  :root { --primary:#2563EB; --primary-h:#1D4ED8; --g50:#F9FAFB; --g100:#F3F4F6; --g400:#9CA3AF; --g500:#6B7280; --g700:#374151; --g900:#111827; --bad:#EF4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--g50); color:var(--g900); }
+  button, input, textarea, select { font-family:inherit; }
+  button { cursor:pointer; }
+  .app { display:flex; min-height:100vh; }
+  .sidebar { width:220px; background:#fff; border-right:1px solid var(--g100); padding:20px; display:flex; flex-direction:column; flex-shrink:0; }
+  .sidebar .logo { display:flex; align-items:center; gap:8px; font-size:19px; font-weight:700; margin-bottom:28px; }
+  .sidebar .logo span { width:26px; height:26px; background:var(--primary); border-radius:7px; }
+  .nav-item { display:block; width:100%; text-align:left; background:none; border:none; padding:10px 12px; border-radius:8px; font-size:14px; font-weight:600; color:var(--g700); margin-bottom:4px; }
+  .nav-item.active { background:#EFF6FF; color:var(--primary); }
+  .promo { margin-top:auto; background:var(--g50); border-radius:12px; padding:16px; }
+  .promo h4 { margin:0 0 6px; font-size:14px; }
+  .promo p { margin:0 0 12px; font-size:12px; color:var(--g500); }
+  .content { flex:1; min-width:0; }
+  .topbar { background:#fff; border-bottom:1px solid var(--g100); padding:16px 28px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .topbar h1 { font-size:22px; margin:0; flex-shrink:0; }
+  .topbar .search { position:relative; flex:1; min-width:180px; }
+  .topbar .search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--g400); }
+  .topbar .search input { width:100%; padding:9px 12px 9px 36px; border-radius:10px; border:1px solid var(--g100); background:var(--g50); font-size:14px; }
+  .topbar .user { display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px; flex-shrink:0; }
+  .topbar .user img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+  .main { max-width:1100px; margin:0 auto; padding:24px 28px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:20px; }
+  .stat { background:#fff; border:1px solid var(--g100); border-radius:12px; padding:18px; border-left:4px solid var(--primary); }
+  .stat.pending { border-left-color:#F59E0B; }
+  .stat.done { border-left-color:#10B981; }
+  .stat span { color:var(--g500); font-size:13px; }
+  .stat strong { display:block; font-size:24px; margin-top:4px; }
+  .tabs { display:flex; align-items:center; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .tab { border:1px solid var(--g100); background:#fff; border-radius:999px; padding:8px 16px; font-size:14px; font-weight:600; color:var(--g700); }
+  .tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .btn { border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:600; }
+  .btn.primary { background:var(--primary); color:#fff; }
+  .btn.primary:hover { background:var(--primary-h); }
+  .btn.secondary { background:#fff; color:var(--g700); border:1px solid var(--g100); }
+  .btn.danger { background:#FEE2E2; color:var(--bad); border:1px solid #FECACA; }
+  .btn-ml { margin-left:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--g100); border-radius:14px; padding:16px; }
+  .card .top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .card .top img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+  .card .top strong { font-size:14px; }
+  .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; margin-left:auto; }
+  .card h3 { font-size:16px; margin:0 0 6px; cursor:pointer; }
+  .card p { color:var(--g500); font-size:13px; margin:0 0 10px; }
+  .card img.attachment { width:100%; height:140px; object-fit:cover; border-radius:10px; margin-bottom:10px; }
+  .avatar-fallback { border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; flex-shrink:0; }
+  .card .foot { border-top:1px solid var(--g100); padding-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--g500); }
+  .foot-actions { display:flex; align-items:center; gap:8px; }
+  .icon-btn { background:var(--g50); border:none; padding:7px; border-radius:7px; color:var(--g700); display:flex; }
+  .icon-btn.danger { background:#FEE2E2; color:var(--bad); }
+  .switch { position:relative; width:40px; height:22px; }
+  .switch input { opacity:0; width:0; height:0; }
+  .switch .track { position:absolute; inset:0; background:var(--g400); border-radius:999px; transition:.15s; }
+  .switch .track:before { content:""; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.15s; }
+  .switch input:checked + .track { background:var(--primary); }
+  .switch input:checked + .track:before { transform:translateX(18px); }
+  .today { display:flex; align-items:center; gap:6px; color:var(--g500); font-size:13px; flex-shrink:0; white-space:nowrap; }
+  .mobile-title { display:none; }
+  .fab { display:none; }
+  .form-card { background:#fff; border:1px solid var(--g100); border-radius:14px; padding:22px; display:grid; grid-template-columns:2fr 1fr; gap:24px; }
+  .field { margin-bottom:16px; }
+  .field label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field input, .field textarea, .field select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--g100); background:var(--g50); font-size:14px; }
+  .field textarea { min-height:90px; resize:vertical; }
+  .upload { border:1px solid var(--g100); border-radius:10px; padding:12px; display:flex; align-items:center; gap:10px; background:var(--g50); }
+  .upload .icon { width:36px; height:36px; border-radius:50%; background:#DBEAFE; color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .upload span { font-size:13px; color:var(--g500); }
+  .upload img { width:36px; height:36px; border-radius:50%; object-fit:cover; margin-left:auto; }
+  .upload img.rect { border-radius:8px; width:auto; height:70px; max-width:100%; }
+  .detail-hero { width:100%; max-height:340px; object-fit:cover; border-radius:14px; margin-bottom:20px; background:#111827; }
+  .detail-card { background:#fff; border:1px solid var(--g100); border-radius:14px; padding:22px; }
+  .detail-card .top { display:flex; align-items:center; gap:10px; padding-bottom:14px; border-bottom:1px solid var(--g100); margin-bottom:14px; }
+  .detail-card .top img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+  .detail-card h2 { margin:0 0 10px; }
+  .detail-card p { color:var(--g500); line-height:1.6; }
+  .detail-card .meta { margin-top:14px; padding-top:14px; border-top:1px solid var(--g100); display:flex; gap:24px; color:var(--g500); font-size:14px; }
+  .detail-card .meta span { display:inline-flex; align-items:center; gap:6px; }
+  .back-link { background:none; border:none; color:var(--primary); font-weight:600; font-size:14px; margin-bottom:16px; }
+  .toasts { position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:8px; z-index:100; }
+  .toast { background:#fff; border:1px solid var(--g100); border-radius:10px; padding:12px 16px; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,.08); }
+  @media (max-width:760px) {
+    .sidebar { display:none; }
+    .form-card { grid-template-columns:1fr; }
+    .topbar { padding:14px 16px; }
+    .topbar .user span { display:none; }
+    .today { display:none; }
+    .desktop-title { display:none; }
+    .mobile-title { display:inline; }
+    .main { padding:16px; }
+    .tabs .btn-ml { display:none; }
+    .fab { display:flex; position:fixed; right:20px; bottom:20px; width:52px; height:52px; border-radius:50%; background:var(--primary); color:#fff; align-items:center; justify-content:center; box-shadow:0 8px 20px rgba(37,99,235,.35); border:none; z-index:90; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/plain" id="app-src">
+const { useState, useEffect } = React;
+const h = React.createElement;
+
+const Icon = {
+  Search: () => h("svg", { width: 16, height: 16, viewBox: "0 0 20 20", fill: "none" },
+    h("circle", { cx: 9, cy: 9, r: 6, stroke: "currentColor", strokeWidth: 1.6 }),
+    h("path", { d: "M13.5 13.5L17 17", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" })),
+  Plus: () => h("svg", { width: 15, height: 15, viewBox: "0 0 20 20", fill: "none" },
+    h("path", { d: "M10 4V16M4 10H16", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" })),
+  Edit: () => h("svg", { width: 15, height: 15, viewBox: "0 0 20 20", fill: "none" },
+    h("path", { d: "M13.5 3.5L16.5 6.5M12 5L4 13V16H7L15 8L12 5Z", stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" })),
+  Trash: () => h("svg", { width: 15, height: 15, viewBox: "0 0 20 20", fill: "none" },
+    h("path", { d: "M5 6H15M8.5 6V4.5H11.5V6M6.5 6L7 16H13L13.5 6", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" })),
+  Camera: () => h("svg", { width: 16, height: 16, viewBox: "0 0 20 20", fill: "none" },
+    h("path", { d: "M4 7h2l1-2h6l1 2h2v9H4V7Z", stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" }),
+    h("circle", { cx: 10, cy: 11.5, r: 2.5, stroke: "currentColor", strokeWidth: 1.4 })),
+  Image: () => h("svg", { width: 16, height: 16, viewBox: "0 0 20 20", fill: "none" },
+    h("rect", { x: 3, y: 4, width: 14, height: 12, rx: 2, stroke: "currentColor", strokeWidth: 1.4 }),
+    h("circle", { cx: 7.5, cy: 8.5, r: 1.3, stroke: "currentColor", strokeWidth: 1.2 }),
+    h("path", { d: "M4 14l4-3.5L11 13l2-2 3 3", stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" })),
+  Calendar: () => h("svg", { width: 14, height: 14, viewBox: "0 0 20 20", fill: "none" },
+    h("rect", { x: 3, y: 4, width: 14, height: 13, rx: 2, stroke: "currentColor", strokeWidth: 1.4 }),
+    h("path", { d: "M3 8h14M7 2.5v3M13 2.5v3", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })),
+  Clock: () => h("svg", { width: 14, height: 14, viewBox: "0 0 20 20", fill: "none" },
+    h("circle", { cx: 10, cy: 10, r: 7, stroke: "currentColor", strokeWidth: 1.4 }),
+    h("path", { d: "M10 6v4l3 2", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" })),
+};
+
+const PALETTE = ["#2563EB", "#0F766E", "#7E22CE", "#C2410C", "#065F46", "#BE185D"];
+const colorFor = (name) => PALETTE[[...(name || "?")].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 997, 0) % PALETTE.length];
+const initials = (name) => {
+  const p = (name || "?").trim().split(/\s+/);
+  return p.length > 1 ? (p[0][0] + p.at(-1)[0]).toUpperCase() : p[0].slice(0, 2).toUpperCase();
+};
+const Avatar = ({ src, name, size }) => src
+  ? h("img", { src, style: { width: size, height: size, borderRadius: "50%", objectFit: "cover" } })
+  : h("div", { className: "avatar-fallback", style: { width: size, height: size, background: colorFor(name), fontSize: size * 0.4 } }, initials(name));
+
+const STATUS_STYLE = {
+  Pending: { background: "#FEF3C7", color: "#D97706" },
+  "In Progress": { background: "#DBEAFE", color: "#2563EB" },
+  Completed: { background: "#D1FAE5", color: "#059669" },
+};
+
+const FIELDS = [
+  { name: "title", label: "Task Title", type: "text" },
+  { name: "assignedUser", label: "Assigned User", type: "text" },
+  { name: "description", label: "Description", type: "textarea" },
+];
+
+const API = "/api/tasks";
+const emptyForm = { title: "", description: "", assignedUser: "", dueDate: "", status: "Pending" };
+
+function fmtDate(dueDate) {
+  if (!dueDate) return "";
+  const d = new Date(dueDate);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function fmtTime(dueDate) {
+  if (!dueDate) return "";
+  const d = new Date(dueDate);
+  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+function App() {
+  const [tasks, setTasks] = useState([]);
+  const [view, setView] = useState("dashboard");
+  const [current, setCurrent] = useState(null);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [existingAvatar, setExistingAvatar] = useState(null);
+  const [removeAvatar, setRemoveAvatar] = useState(false);
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const [attachmentPreview, setAttachmentPreview] = useState(null);
+  const [existingAttachment, setExistingAttachment] = useState(null);
+  const [removeAttachment, setRemoveAttachment] = useState(false);
+  const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [toasts, setToasts] = useState([]);
+
+  useEffect(() => { load(); }, []);
+
+  const load = async () => {
+    const res = await fetch(API);
+    setTasks(await res.json());
+  };
+
+  const toast = (message) => {
+    const id = Date.now();
+    setToasts((t) => [...t, { id, message }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3000);
+  };
+
+  const resetUploads = () => {
+    setAvatarFile(null); setAvatarPreview(null); setExistingAvatar(null); setRemoveAvatar(false);
+    setAttachmentFile(null); setAttachmentPreview(null); setExistingAttachment(null); setRemoveAttachment(false);
+  };
+
+  const openNew = () => { setForm(emptyForm); setEditingId(null); resetUploads(); setView("form"); };
+  const openEdit = (t) => {
+    setForm({ title: t.title, description: t.description, assignedUser: t.assignedUser, status: t.status, dueDate: t.dueDate ? t.dueDate.slice(0, 16) : "" });
+    setEditingId(t.id);
+    setAvatarFile(null); setAvatarPreview(null); setExistingAvatar(t.avatar); setRemoveAvatar(false);
+    setAttachmentFile(null); setAttachmentPreview(null); setExistingAttachment(t.attachment); setRemoveAttachment(false);
+    setView("form");
+  };
+  const openDetails = (t) => { setCurrent(t); setView("details"); };
+
+  const buildFormData = (values) => {
+    const fd = new FormData();
+    Object.entries(values).forEach(([k, v]) => fd.append(k, v ?? ""));
+    if (avatarFile) fd.append("avatar", avatarFile);
+    if (removeAvatar && !avatarFile) fd.append("removeAvatar", "true");
+    if (attachmentFile) fd.append("attachment", attachmentFile);
+    if (removeAttachment && !attachmentFile) fd.append("removeAttachment", "true");
+    return fd;
+  };
+
+  const submitForm = async (e) => {
+    e.preventDefault();
+    const res = await fetch(editingId ? `${API}/${editingId}` : API, {
+      method: editingId ? "PUT" : "POST",
+      body: buildFormData(form),
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.error);
+    setView("dashboard");
+    toast(editingId ? "Task updated" : "Task created");
+    load();
+  };
+
+  const removeTask = async (id) => {
+    await fetch(`${API}/${id}`, { method: "DELETE" });
+    setView("dashboard");
+    toast("Task deleted");
+    load();
+  };
+
+  const toggleComplete = async (t) => {
+    const status = t.status === "Completed" ? "Pending" : "Completed";
+    const fd = new FormData();
+    fd.append("title", t.title);
+    fd.append("description", t.description ?? "");
+    fd.append("assignedUser", t.assignedUser);
+    fd.append("dueDate", t.dueDate ?? "");
+    fd.append("status", status);
+    await fetch(`${API}/${t.id}`, { method: "PUT", body: fd });
+    load();
+  };
+
+  const filtered = tasks.filter((t) =>
+    (filter === "All" || t.status === filter) &&
+    (t.title.toLowerCase().includes(search.toLowerCase()) || t.assignedUser.toLowerCase().includes(search.toLowerCase())));
+
+  const active = tasks.filter((t) => t.status !== "Completed").length;
+  const pending = tasks.filter((t) => t.status === "Pending").length;
+  const completed = tasks.filter((t) => t.status === "Completed").length;
+
+  const titleFor = { dashboard: "Task Dashboard", form: editingId ? "Edit Task" : "Create New Task", details: "Task Details" }[view];
+
+  const dashboardView = view === "dashboard" && h(React.Fragment, null,
+    h("div", { className: "stats" },
+      h("div", { className: "stat" }, h("span", null, "Active Tasks"), h("strong", null, `${active} Tasks`)),
+      h("div", { className: "stat pending" }, h("span", null, "Pending Review"), h("strong", null, `${pending} Tasks`)),
+      h("div", { className: "stat done" }, h("span", null, "Completed"), h("strong", null, `${completed} Tasks`))),
+    h("div", { className: "tabs" },
+      ["All", "Pending", "In Progress", "Completed"].map((f) =>
+        h("button", { key: f, className: "tab" + (filter === f ? " active" : ""), onClick: () => setFilter(f) }, f)),
+      h("button", { className: "btn primary btn-ml", onClick: openNew }, "+ Create New Task")),
+    h("div", { className: "grid" },
+      filtered.map((t) => h("div", { className: "card", key: t.id },
+        h("div", { className: "top" },
+          h(Avatar, { src: t.avatar, name: t.assignedUser, size: 34 }),
+          h("strong", null, t.assignedUser),
+          h("span", { className: "badge", style: STATUS_STYLE[t.status] }, t.status)),
+        t.attachment && h("img", { className: "attachment", src: t.attachment }),
+        h("h3", { onClick: () => openDetails(t) }, t.title),
+        h("p", null, t.description),
+        h("div", { className: "foot" },
+          h("span", null, `${fmtDate(t.dueDate)} · ${fmtTime(t.dueDate)}`),
+          h("div", { className: "foot-actions" },
+            h("button", { className: "icon-btn", onClick: () => openEdit(t) }, h(Icon.Edit)),
+            h("button", { className: "icon-btn danger", onClick: () => removeTask(t.id) }, h(Icon.Trash)),
+            h("label", { className: "switch" },
+              h("input", { type: "checkbox", checked: t.status === "Completed", onChange: () => toggleComplete(t) }),
+              h("span", { className: "track" }))))))));
+
+  const avatarShown = avatarPreview || (!removeAvatar ? existingAvatar : null);
+  const attachmentShown = attachmentPreview || (!removeAttachment ? existingAttachment : null);
+
+  const formView = view === "form" && h("form", { className: "form-card", onSubmit: submitForm },
+    h("div", null,
+      FIELDS.map((f) => h("div", { className: "field", key: f.name },
+        h("label", null, f.label),
+        f.type === "textarea"
+          ? h("textarea", { value: form[f.name], onChange: (e) => setForm({ ...form, [f.name]: e.target.value }) })
+          : h("input", { type: f.type, value: form[f.name], onChange: (e) => setForm({ ...form, [f.name]: e.target.value }), required: true })))),
+    h("div", null,
+      h("div", { className: "field" },
+        h("label", null, "User Avatar"),
+        h("label", { className: "upload" },
+          h("span", { className: "icon" }, h(Icon.Camera)),
+          h("span", null, avatarShown ? "Click to replace image" : "Upload avatar image"),
+          avatarShown && h("img", { src: avatarShown }),
+          h("input", { type: "file", accept: "image/*", style: { display: "none" }, onChange: (e) => { const f = e.target.files[0]; if (f) { setAvatarFile(f); setAvatarPreview(URL.createObjectURL(f)); setRemoveAvatar(false); } } })),
+        avatarShown && h("button", { type: "button", className: "btn secondary", style: { marginTop: "8px" }, onClick: () => { setAvatarFile(null); setAvatarPreview(null); setRemoveAvatar(true); } }, "Remove image")),
+      h("div", { className: "field" },
+        h("label", null, "Due Date & Time"),
+        h("input", { type: "datetime-local", value: form.dueDate, onChange: (e) => setForm({ ...form, dueDate: e.target.value }) })),
+      h("div", { className: "field" },
+        h("label", null, "Status"),
+        h("select", { value: form.status, onChange: (e) => setForm({ ...form, status: e.target.value }) },
+          ["Pending", "In Progress", "Completed"].map((s) => h("option", { key: s, value: s }, s)))),
+      h("div", { className: "field" },
+        h("label", null, "Task Attachment"),
+        h("label", { className: "upload" },
+          h("span", { className: "icon" }, h(Icon.Image)),
+          h("span", null, attachmentShown ? "Attachment uploaded" : "Upload attachment"),
+          h("input", { type: "file", accept: "image/*", style: { display: "none" }, onChange: (e) => { const f = e.target.files[0]; if (f) { setAttachmentFile(f); setAttachmentPreview(URL.createObjectURL(f)); setRemoveAttachment(false); } } })),
+        attachmentShown && h("img", { className: "upload rect", src: attachmentShown, style: { marginTop: "10px" } }),
+        attachmentShown && h("button", { type: "button", className: "btn secondary", style: { marginTop: "8px" }, onClick: () => { setAttachmentFile(null); setAttachmentPreview(null); setRemoveAttachment(true); } }, "Remove image")),
+      h("div", { style: { display: "flex", gap: "10px", marginTop: "20px" } },
+        h("button", { type: "button", className: "btn secondary", onClick: () => setView("dashboard") }, "Cancel"),
+        h("button", { type: "submit", className: "btn primary" }, "Save Task"))));
+
+  const detailsView = view === "details" && current && h(React.Fragment, null,
+    h("button", { className: "back-link", onClick: () => setView("dashboard") }, "← Back to Dashboard"),
+    current.attachment && h("img", { className: "detail-hero", src: current.attachment }),
+    h("div", { className: "detail-card" },
+      h("div", { className: "top" },
+        h(Avatar, { src: current.avatar, name: current.assignedUser, size: 40 }),
+        h("strong", null, current.assignedUser),
+        h("span", { className: "badge", style: STATUS_STYLE[current.status] }, current.status)),
+      h("h2", null, current.title),
+      h("p", null, current.description),
+      h("div", { className: "meta" },
+        h("span", null, h(Icon.Calendar), " ", fmtDate(current.dueDate)),
+        h("span", null, h(Icon.Clock), " ", fmtTime(current.dueDate))),
+      h("div", { style: { display: "flex", gap: "10px", marginTop: "20px" } },
+        h("button", { className: "btn danger", onClick: () => removeTask(current.id) }, "Delete Task"),
+        h("button", { className: "btn secondary", onClick: () => openEdit(current) }, "Edit Task"))));
+
+  return h("div", { className: "app" },
+    h("div", { className: "sidebar" },
+      h("div", { className: "logo" }, h("span"), "TaskFlow"),
+      h("button", { className: "nav-item" + (view === "dashboard" ? " active" : ""), onClick: () => setView("dashboard") }, "Dashboard"),
+      h("button", { className: "nav-item" + (view === "form" ? " active" : ""), onClick: openNew }, "New Task"),
+      h("button", { className: "nav-item" + (view === "details" ? " active" : ""), onClick: () => current && setView("details") }, "Task Details"),
+      h("div", { className: "promo" },
+        h("h4", null, "Collaborate with Teams"),
+        h("p", null, "Unlock workspace features, analytics and unlimited task storage."),
+        h("button", { className: "btn primary", style: { width: "100%" } }, "Upgrade to Pro"))),
+    h("div", { className: "content" },
+      h("div", { className: "topbar" },
+        h("h1", null, h("span", { className: "desktop-title" }, titleFor), h("span", { className: "mobile-title" }, "TaskFlow")),
+        h("div", { className: "search" }, h(Icon.Search), h("input", { placeholder: "Search tasks, users...", value: search, onChange: (e) => setSearch(e.target.value) })),
+        h("div", { className: "today" }, h(Icon.Calendar), "Today, " + new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })),
+        h("div", { className: "user" }, h(Avatar, { name: "Sarah Jenkins", size: 34 }), h("span", null, "Sarah Jenkins"))),
+      h("div", { className: "main" }, dashboardView, formView, detailsView)),
+    h("div", { className: "toasts" }, toasts.map((t) => h("div", { key: t.id, className: "toast" }, t.message))),
+    h("button", { className: "fab", onClick: openNew }, h(Icon.Plus)));
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script>
+<script>
+  var src = document.getElementById("app-src").textContent;
+  var s = document.createElement("script");
+  s.textContent = src;
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
